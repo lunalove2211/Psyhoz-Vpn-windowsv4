@@ -1,8 +1,8 @@
 {
   "name": "psyhoz-vpn",
   "productName": "PSYHOZ VPN",
-  "version": "1.0.1",
-  "versionCode": 2,
+  "version": "1.0.2",
+  "versionCode": 3,
   "description": "PSYHOZ VPN для Windows",
   "author": "PSYHOZ TECHNOLOGIES",
   "main": "main.js",
@@ -20,14 +20,36 @@
     "appId": "com.psyhoz.vpn",
     "productName": "PSYHOZ VPN",
     "artifactName": "PsyhozVPN-Setup-${version}.${ext}",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "src/**", "renderer/**", "package.json"],
-    "extraResources": [{ "from": "bin", "to": "bin", "filter": ["xray.exe"] }],
-    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "xray.exe"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
     "nsis": {
       "oneClick": true,
-      "perMachine": false,
+      "perMachine": true,
+      "allowElevation": true,
       "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
       "shortcutName": "PSYHOZ VPN",
       "deleteAppDataOnUninstall": false
     }
