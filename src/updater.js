@@ -40,6 +40,7 @@ async function download(cfg, onProgress) {
 
 /** Запускает установщик (тихо, per-user, с автозапуском после установки) и закрывает приложение. */
 function install(file) {
-  spawn(file, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  // через cmd /c start — Windows сам покажет окно UAC (установщик теперь per-machine)
+  spawn('cmd.exe', ['/c', 'start', '""', `"${file}"`, '/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
 }
 module.exports = { download, install, checkUrl };
