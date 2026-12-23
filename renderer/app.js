@@ -22,7 +22,7 @@
     EE: [58.6, 25], IT: [42.8, 12.5], PT: [39.5, -8], RO: [45.9, 25], BG: [42.7, 25.5], AE: [24, 54], KR: [36.5, 127.8], HK: [22.3, 114.2], IN: [21, 78], BR: [-14, -51], DK: [56, 10], IE: [53, -8], BE: [50.6, 4.6], GE: [42.3, 43.4], AM: [40, 45] };
 
   let S = null, page = 'home', sel = 'auto', region = 'Все', q = '';
-  let plans = null, payMonths = 1, payDevices = 1, authTab = 'login', authErr = '', busy = false, dismissed = '';
+  let plans = null, payMonths = 1, payDevices = 1, devTouched = false, authTab = 'login', authErr = '', busy = false, dismissed = '';
   let mountKey = '', prevStatus = 'idle', sigs = {};
 
   const toastEl = $('#toast'); let tt = 0;
@@ -200,10 +200,10 @@
     // аккаунт
     const p = S.plan, a = S.account;
     let right;
-    if (p && S.planActive) right = `<div class="sub-st">${I.cal}<span><small>Подписка активна</small><b>${p.expiry ? 'до ' + fmtDate(p.expiry) : 'без срока'}</b></span></div>`;
+    if (p && S.planActive) right = `<div class="sub-st">${I.cal}<span><small>Подписка активна</small><b>${p.expiry ? 'до ' + fmtDate(p.expiry) : 'без срока'}</b></span></div>${p.is_trial && !p.unlimited ? '<div class="cta"><button class="btn" data-go="pay">Продлить</button></div>' : ''}`;
     else if (p) right = `<div class="sub-st">${I.cal}<span><small>Подписка закончилась</small><b>${fmtDate(p.expiry)}</b></span></div><div class="cta"><button class="btn" data-go="pay">Продлить</button></div>`;
     else right = `<div class="cta">${a.trialUsed ? '' : '<button class="btn" data-act="trial">7 дней бесплатно</button>'}<button class="btn ${a.trialUsed ? '' : 'ghost'}" data-go="pay">Оплатить</button></div>`;
-    setHtml('#accCard', [a.email, p && p.expiry, S.planActive, a.trialUsed].join('|'), `<div class="avatar">${I.user}</div><div class="info"><small>Аккаунт</small><b>${esc(a.email)}</b>${p && p.is_trial ? '<span class="pill">Пробный период</span>' : ''}</div>${right}`);
+    setHtml('#accCard', [a.email, p && p.expiry, p && p.is_trial, p && p.unlimited, S.planActive, a.trialUsed].join('|'), `<div class="avatar">${I.user}</div><div class="info"><small>Аккаунт</small><b>${esc(a.email)}</b>${p && p.is_trial ? '<span class="pill">Пробный период</span>' : ''}</div>${right}`);
     renderChips(); renderList();
   }
 
@@ -232,8 +232,11 @@
     const box = $('#payBox'); if (!box || !plans) return;
     const price = (plans.prices[String(payDevices)] || {})[String(payMonths)];
     const cur = !!S.plan, pay = S.pay;
+    // по умолчанию предлагаем столько устройств, сколько уже в подписке
+    if (!devTouched) payDevices = Math.max(1, Math.min(plans.max_devices, (S.plan && S.plan.device_limit) || 1));
     let html;
-    if (pay.waiting) html = `<div class="card wait"><div class="ring"></div><h3>Ждём оплату…</h3><p style="color:var(--dim);margin:8px 0 18px;line-height:1.5">Завершите платёж в браузере. Подписка активируется автоматически.</p>
+    if (S.plan && S.plan.unlimited && !pay.waiting) html = `<div class="card wait"><div style="font-size:48px">♾️</div><h3>Подписка бесконечная</h3><p style="color:var(--dim);margin:8px 0 18px;line-height:1.5">Продлевать ничего не нужно — она не закончится. Просто пользуйтесь!</p><button class="btn" data-go="home">На главную</button></div>`;
+    else if (pay.waiting) html = `<div class="card wait"><div class="ring"></div><h3>Ждём оплату…</h3><p style="color:var(--dim);margin:8px 0 18px;line-height:1.5">Завершите платёж в браузере. Подписка активируется автоматически.</p>
       <button class="btn" data-act="payCheck">Я оплатил — проверить</button><button class="btn ghost" data-act="payCancel" style="margin-left:10px">Отмена</button></div>`;
     else if (pay.status === 'paid') html = `<div class="card wait"><div style="font-size:48px">✅</div><h3>Оплата прошла</h3><p style="color:var(--dim);margin:8px 0 18px">Подписка активирована, серверы обновлены.</p><button class="btn" data-go="home">На главную</button></div>`;
     else html = `<div style="font-size:12.5px;color:var(--dim);font-weight:700;letter-spacing:.6px;margin-bottom:10px">СРОК</div>
@@ -244,7 +247,7 @@
       <div class="price"><b>${price ?? '—'} ₽</b><small>${payMonths} ${plural(payMonths, 'месяц', 'месяца', 'месяцев')} · ${payDevices} ${plural(payDevices, 'устройство', 'устройства', 'устройств')}</small></div>
       <button class="btn ${busy ? 'spin' : ''}" data-act="pay" style="width:100%;height:54px;font-size:16px;border-radius:16px;margin-top:6px">${cur ? 'Продлить' : 'Оплатить'} · ЮMoney</button>
       <div style="text-align:center;color:var(--dim2);font-size:13px;margin-top:12px">Оплата откроется в браузере. После оплаты подписка активируется сама.</div>`;
-    setHtml('#payBox', JSON.stringify([payMonths, payDevices, pay, cur, busy, !!plans]), html);
+    setHtml('#payBox', JSON.stringify([payMonths, payDevices, pay, cur, busy, !!plans, !!(S.plan && S.plan.unlimited)]), html);
   }
   function patchSettings() {
     const s = S.settings;
@@ -338,7 +341,7 @@
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.chip) { region = t.dataset.chip; sigs['#chips'] = ''; renderChips(); renderList(); return; }
     if (t.dataset.term) { payMonths = +t.dataset.term; return patchPay(); }
-    if (t.dataset.dev) { const m = plans ? plans.max_devices : 10; payDevices = Math.max(1, Math.min(m, payDevices + +t.dataset.dev)); return patchPay(); }
+    if (t.dataset.dev) { devTouched = true; const m = plans ? plans.max_devices : 10; payDevices = Math.max(1, Math.min(m, payDevices + +t.dataset.dev)); return patchPay(); }
     if (t.dataset.set) return call('setSetting', t.dataset.set, !S.settings[t.dataset.set]);
     if (t.dataset.key) {
       const k = t.dataset.key; if (k === sel && S.vpn.status !== 'idle') return;
