@@ -57,7 +57,8 @@ function stream(q, host, defSec = 'none') {
   const s = { network: net, security: sec };
   const fp = q.fp || 'chrome';
   if (sec === 'tls') {
-    s.tlsSettings = { serverName: q.sni || q.host || host, fingerprint: fp, allowInsecure: q.allowInsecure === '1' || q.allowInsecure === 'true' };
+    s.tlsSettings = { serverName: q.sni || q.host || host, fingerprint: fp};
+    if (q.pcs) s.tlsSettings.pinnedPeerCertSha256 = q.pcs;
     if (q.alpn) s.tlsSettings.alpn = q.alpn.split(',');
   } else if (sec === 'reality') {
     s.realitySettings = { serverName: q.sni || '', fingerprint: fp, publicKey: q.pbk || '', shortId: q.sid || '', spiderX: q.spx || '' };
@@ -78,11 +79,11 @@ function stream(q, host, defSec = 'none') {
 
 const vless = (l) => ({ name: l.frag, host: l.host, port: l.port, ob: {
   protocol: 'vless',
-  settings: { vnext: [{ address: l.host, port: l.port, users: [{ id: l.user, encryption: l.q.encryption || 'none', flow: l.q.flow || '' }] }] },
+  settings: { address: l.host, port: l.port, id: l.user, encryption: l.q.encryption || 'none', flow: l.q.flow || '' },
   streamSettings: stream(l.q, l.host) } });
 
 const trojan = (l) => ({ name: l.frag, host: l.host, port: l.port, ob: {
-  protocol: 'trojan', settings: { servers: [{ address: l.host, port: l.port, password: l.user }] },
+  protocol: 'trojan', settings: { address: l.host, port: l.port, password: l.user },
   streamSettings: stream(l.q, l.host, 'tls') } });
 
 function vmess(link) {
@@ -92,7 +93,7 @@ function vmess(link) {
     alpn: j.alpn || '', fp: j.fp || '', serviceName: path, headerType: j.type || '' };
   return { name: j.ps || j.add, host: j.add, port: parseInt(j.port, 10), ob: {
     protocol: 'vmess',
-    settings: { vnext: [{ address: j.add, port: parseInt(j.port, 10), users: [{ id: j.id, alterId: parseInt(j.aid || '0', 10), security: j.scy || 'auto' }] }] },
+    settings: { address: j.add, port: parseInt(j.port, 10), id: j.id, security: j.scy || 'auto' },
     streamSettings: stream(q, j.add) } };
 }
 
@@ -109,7 +110,7 @@ function ss(l) {
     method = cred.slice(0, cred.indexOf(':')); pwd = cred.slice(cred.indexOf(':') + 1);
     host = hp.slice(0, hp.lastIndexOf(':')); port = parseInt(hp.slice(hp.lastIndexOf(':') + 1), 10);
   }
-  return { name: l.frag, host, port, ob: { protocol: 'shadowsocks', settings: { servers: [{ address: host, port, method, password: pwd }] } } };
+  return { name: l.frag, host, port, ob: { protocol: 'shadowsocks', settings: { address: host, port, method, password: pwd } } };
 }
 
 function hy2(l) {
@@ -119,8 +120,9 @@ function hy2(l) {
   const hop = l.q.mport || l.q.ports;
   if (hop) hs.udphop = { port: hop, interval: 30 };
   const st = { network: 'hysteria', security: 'tls',
-    tlsSettings: { serverName: l.q.sni || l.host, alpn: ['h3'], allowInsecure: l.q.insecure === '1' || l.q.insecure === 'true' },
+    tlsSettings: { serverName: l.q.sni || l.host, alpn: ['h3'] },
     hysteriaSettings: hs };
+  if (l.q.pinSHA256) st.tlsSettings.pinnedPeerCertSha256 = l.q.pinSHA256.replace(/:/g, '');
   if (l.q.obfs === 'salamander') st.finalmask = { udp: [{ type: 'salamander', settings: { password: l.q['obfs-password'] || '' } }] };
   return { name: l.frag, host: l.host, port, ob: { protocol: 'hysteria', settings: { version: 2, address: l.host, port }, streamSettings: st } };
 }
