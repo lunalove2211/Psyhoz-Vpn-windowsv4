@@ -2,7 +2,7 @@
 // Версию можно зафиксировать: XRAY_VERSION=v25.12.8 npm run xray
 const https = require('https'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const AdmZip = require('adm-zip');
-const ver = process.env.XRAY_VERSION || 'latest';
+const ver = process.env.XRAY_VERSION || 'v26.12.22';
 const url = ver === 'latest'
   ? 'https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip'
   : `https://github.com/XTLS/Xray-core/releases/download/${ver}/Xray-windows-64.zip`;
