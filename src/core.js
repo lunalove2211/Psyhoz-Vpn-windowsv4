@@ -133,7 +133,7 @@ async function refreshSubscription(force) {
   let best = null; const exp = (o) => (o.expiry_time || 0) || Number.MAX_SAFE_INTEGER;
   for (const o of resp.configs || []) if (o.found && (!best || exp(o) > exp(best))) best = o;
   if (!best || !best.sub_url) { store.set('plan', null); store.set('links', []); store.set('subUrl', ''); S.subState = 'none'; emit(); return 'none'; }
-  store.set('plan', { name: best.config_name, expiry: best.expiry_time || 0, is_trial: !!best.is_trial, enable: best.enable !== false, device_limit: best.device_limit || 0,
+  store.set('plan', { name: best.config_name, expiry: best.expiry_time || 0, is_trial: !!best.is_trial, unlimited: best.unlimited ?? !best.expiry_time, enable: best.enable !== false, device_limit: best.device_limit || 0,
     used_label: best.used_label || '', limit_label: best.total_gb_label || '', used_pct: best.traffic_used_pct || 0, sub_url: best.sub_url });
   const stale = Date.now() / 1000 - store.get('updatedAt', 0) > C.UPDATE_EVERY_SEC;
   if (force || best.sub_url !== store.get('subUrl') || stale || !(store.get('links', []).length)) {
