@@ -1,6 +1,5 @@
-// Автообновление: скачиваем установщик по ссылке из админки, проверяем SHA-256, тихо ставим и перезапускаем.
-const { app } = require('electron');
-const { spawn } = require('child_process');
+// Автообновление: скачиваем установщик по ссылке из админки, проверяем SHA-256, запускаем установщик.
+const { app, shell } = require('electron');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
@@ -38,9 +37,9 @@ async function download(cfg, onProgress) {
   return { file, verified: !!want };
 }
 
-/** Запускает установщик (тихо, per-user, с автозапуском после установки) и закрывает приложение. */
-function install(file) {
-  // через cmd /c start — Windows сам покажет окно UAC (установщик теперь per-machine)
-  spawn('cmd.exe', ['/c', 'start', '""', `"${file}"`, '/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+/** Открывает установщик как обычный двойной клик: видно окно UAC, прогресс и ошибки. Приложение он перезапустит сам. */
+async function install(file) {
+  const err = await shell.openPath(file);
+  if (err) throw new Error('Не удалось запустить установщик: ' + err + '. Запустите вручную: ' + file);
 }
 module.exports = { download, install, checkUrl };
