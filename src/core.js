@@ -55,7 +55,7 @@ async function startUpdate() {
     const { file } = await updater.download(remote(), (p) => { u.progress = p; emit(); });
     u.stage = 'installing'; emit();
     await disconnect(true);                       // вернуть системный прокси до установки
-    updater.install(file);
+    await updater.install(file);
     setTimeout(() => app.exit(0), 600);
   } catch (e) { u.stage = 'idle'; u.error = e.message || String(e); emit(); }
 }
