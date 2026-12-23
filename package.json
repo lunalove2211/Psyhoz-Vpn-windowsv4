@@ -1,8 +1,8 @@
 {
   "name": "psyhoz-vpn",
   "productName": "PSYHOZ VPN",
-  "version": "1.0.2",
-  "versionCode": 3,
+  "version": "1.0.3",
+  "versionCode": 4,
   "description": "PSYHOZ VPN для Windows",
   "author": "PSYHOZ TECHNOLOGIES",
   "main": "main.js",
